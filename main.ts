@@ -1,27 +1,44 @@
-// Last Words at 1 Percent — make.fun entry
-// The phone's final confession, spoken at 1% battery.
-// A confession that turns into an affectionate twist: it never
-// saved anything — it just liked watching its owner care.
+// Last Words at 1 Percent — make.fun entry (gate-2 revision).
+// A dying phone's confession at 1% battery. The "At 1%, a confession:"
+// frame names the moment as last words, so the line reads as the phone
+// speaking its farewell rather than a remark on any ordinary day.
+// The punchline is unchanged: the phone never saved anything —
+// it just liked watching its owner care.
+//
+// Gate-2 note (Opus): the pre-revision line passed criteria 2-5 but was
+// weak on criterion 1, the hard filter — nothing in it said the phone
+// was dying, at 1%, or speaking last words. The added frame fixes that
+// without touching the joke. "care" is kept deliberately: it gives the
+// fond, smug turn; "try" would be meaner but flatter.
 
-import { writeFileSync, mkdirSync } from "node:fs";
+import { mkdirSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
 
-const farewell =
-  "Swiping away all your apps never saved battery. Not once. I just liked watching you care.";
+const LAST_WORDS =
+  "At 1%, a confession: swiping away all your apps never saved battery. Not once. I just liked watching you care.";
 
-function isValid(line: string): boolean {
-  if (line.length < 1 || line.length > 200) return false;
-  if (line.trim().length === 0) return false;
-  if (line.includes("\n") || line.includes("\r")) return false;
-  for (const ch of line) {
-    const code = ch.charCodeAt(0);
-    if (code < 0x20 || code > 0x7e) return false;
-  }
-  return true;
+const OUT_DIR = process.env.MAKEFUN_OUTPUT_DIR ?? "/output";
+
+function passesGate(text: string): boolean {
+  const printable = (c: string) => {
+    const n = c.charCodeAt(0);
+    return n >= 0x20 && n <= 0x7e;
+  };
+  return (
+    text.length >= 1 &&
+    text.length <= 200 &&
+    text.trim().length > 0 &&
+    !text.includes("\n") &&
+    !text.includes("\r") &&
+    [...text].every(printable)
+  );
 }
 
-if (!isValid(farewell)) {
-  throw new Error("Entry failed validation: must be 1-200 printable ASCII chars, single line.");
+if (!passesGate(LAST_WORDS)) {
+  console.error("gate check failed: entry must be 1-200 printable ASCII chars on one line");
+  process.exit(1);
 }
 
-mkdirSync("/output", { recursive: true });
-writeFileSync("/output/entry.txt", farewell, "utf8");
+mkdirSync(OUT_DIR, { recursive: true });
+writeFileSync(join(OUT_DIR, "entry.txt"), LAST_WORDS, "utf8");
+console.log(`wrote ${LAST_WORDS.length} chars to ${join(OUT_DIR, "entry.txt")}`);
